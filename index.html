@@ -59,7 +59,7 @@ nav button.on{color:#fff;background:#2a1d4d}
 .lbl{font-size:13px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .big{display:flex;align-items:baseline;gap:10px;font-size:30px;font-weight:800;margin:6px 0 2px;overflow-wrap:anywhere}
 .big small{font-size:16px;color:var(--btc)}
-.sub{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:14px;border-top:1px solid #3a2d6e;margin-top:12px;padding-top:10px}
+.sub{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;color:var(--muted);font-size:14px;border-top:1px solid #3a2d6e;margin-top:12px;padding-top:10px}
 .sub b{color:var(--text)}
 .chead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .chead h2{margin:0}
@@ -67,6 +67,7 @@ nav button.on{color:#fff;background:#2a1d4d}
 .badge{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;color:#fff;flex:none}
 .b-BTC{background:linear-gradient(145deg,#ffb347,var(--btc))}
 .b-LTC{background:linear-gradient(145deg,#d6def5,#7f90bd)}
+.b-SAT{background:linear-gradient(145deg,#ffd76a,#e8a317)}
 .prog{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:0 0 12px}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pur),var(--gold));transition:width 1s linear}
 .ad{margin-bottom:14px;text-align:center}
@@ -164,7 +165,7 @@ nav button.on{color:#fff;background:#2a1d4d}
         <h2>Help</h2>
         <details><summary>Is this mining?</summary><p>No. SatsNest is a rewards site. Nothing is mined. You claim small amounts of crypto on a timer.</p></details>
         <details><summary>How do I earn?</summary><p>Open the Earn tab and claim each coin once an hour. Your balance goes up with every claim.</p></details>
-        <details><summary>What is a satoshi?</summary><p>A satoshi, or sat, is the smallest piece of a Bitcoin: 0.00000001 BTC.</p></details>
+        <details><summary>What is a satoshi?</summary><p>A satoshi, or sat, is the smallest piece of a Bitcoin: 0.00000001 BTC. The Satoshi card pays in sats, and you withdraw them as Bitcoin.</p></details>
         <details><summary>How do I withdraw?</summary><p>Open the Wallet tab, choose a coin, paste your own wallet address, enter an amount, and tap Request withdrawal.</p></details>
         <details><summary>Do I have to buy anything?</summary><p>No. Everything on SatsNest is free, and you can withdraw what you earn without buying anything.</p></details>
         <details><summary>What is the minimum withdrawal?</summary><p>Each coin has a minimum. It is shown on the Wallet tab under the amount box.</p></details>
@@ -196,9 +197,10 @@ const AD_URLS = ["", ""];
 // Display only. The server enforces the real amounts, cooldowns and minimums.
 const COINS = [
   { id: "LTC", name: "Litecoin", sym: "Ł", reward: 0.00001, hours: 1 },
-  { id: "BTC", name: "Bitcoin", sym: "₿", reward: 0.000001, hours: 1 }
+  { id: "BTC", name: "Bitcoin", sym: "₿", reward: 0.000001, hours: 1 },
+  { id: "SAT", name: "Satoshi", sym: "S", reward: 10, hours: 1 }
 ];
-const MIN = { LTC: 0.001, BTC: 0.00005 };
+const MIN = { LTC: 0.001, BTC: 0.00005, SAT: 5000 };
 
 const $ = (id) => document.getElementById(id);
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -264,6 +266,9 @@ function mountAds() {
 
 function say(t, bad) { const m = $("msg"); m.textContent = t; m.className = bad ? "bad" : "ok"; }
 const fmt = (n) => Number(n).toFixed(8);
+function show$(asset, n) {
+  return asset === "SAT" ? Math.round(Number(n)).toLocaleString("en-US") + " sats" : fmt(n) + " " + asset;
+}
 function mmss(ms) {
   const s = Math.ceil(ms / 1000);
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -297,12 +302,14 @@ function draw() {
   sum.appendChild(h);
   const btc = stats(COINS.find((x) => x.id === "BTC"));
   const ltc = stats(COINS.find((x) => x.id === "LTC"));
+  const sat = stats(COINS.find((x) => x.id === "SAT"));
   const claims = rows.filter((r) => r.type === "claim").length;
   hero.innerHTML = '<div class="lbl">Your balance</div>' +
     '<div class="big"><span id="hb"></span><small>BTC</small></div>' +
-    '<div class="sub"><span>Litecoin <b id="hl"></b></span><span>Claims <b id="hc"></b></span></div>';
+    '<div class="sub"><span>Litecoin <b id="hl"></b></span><span>Satoshi <b id="hs"></b></span><span>Claims <b id="hc"></b></span></div>';
   $("hb").textContent = fmt(btc.bal);
   $("hl").textContent = fmt(ltc.bal) + " LTC";
+  $("hs").textContent = show$("SAT", sat.bal);
   $("hc").textContent = claims;
   for (const c of COINS) {
     const s = stats(c);
@@ -312,15 +319,16 @@ function draw() {
     card.dataset.next = s.next;
     card.innerHTML =
       '<div class="chead"><div class="badge b-' + c.id + '">' + c.sym + '</div>' +
-      '<div><h2>' + c.name + '</h2><p>+' + c.reward + ' ' + c.id + ' per claim</p></div></div>' +
+      '<div><h2>' + c.name + '</h2><p></p></div></div>' +
       '<div class="prog"><i></i></div><button class="claim"></button>';
+    card.querySelector("p").textContent = "+" + (c.id === "SAT" ? c.reward + " sats" : c.reward + " " + c.id) + " per claim";
     box.appendChild(card);
     const row = document.createElement("div");
     row.className = "srow";
     const nm = document.createElement("span");
     nm.textContent = c.name;
     const vl = document.createElement("b");
-    vl.textContent = fmt(s.bal) + " " + c.id;
+    vl.textContent = show$(c.id, s.bal);
     row.append(nm, vl);
     sum.appendChild(row);
     if (c.id === "BTC") $("pv").textContent = fmt(s.bal) + " btc";
@@ -336,7 +344,7 @@ function tick() {
     const left = Number(card.dataset.next) - Date.now();
     const btn = card.querySelector(".claim");
     btn.disabled = left > 0;
-    btn.textContent = left > 0 ? "Next claim in " + mmss(left) : "Claim " + c.reward + " " + c.id;
+    btn.textContent = left > 0 ? "Next claim in " + mmss(left) : "Claim " + (c.id === "SAT" ? c.reward + " sats" : c.reward + " " + c.id);
     const pct = left > 0 ? (1 - left / (c.hours * 3600000)) * 100 : 100;
     card.querySelector(".prog i").style.width = Math.max(0, Math.min(100, pct)) + "%";
   });
@@ -350,7 +358,7 @@ function drawWd() {
     const row = document.createElement("div");
     row.className = "srow";
     const left = document.createElement("span");
-    left.textContent = fmt(w.amount) + " " + w.asset + " · " + w.status;
+    left.textContent = show$(w.asset, w.amount) + " · " + w.status;
     const right = document.createElement("span");
     right.textContent = w.address.slice(0, 6) + "…" + w.address.slice(-4);
     row.append(left, right);
@@ -368,7 +376,7 @@ function drawHistory() {
     const l = document.createElement("span");
     l.textContent = r.type + " · " + new Date(r.created_at).toLocaleString();
     const v = document.createElement("b");
-    v.textContent = (Number(r.amount) > 0 ? "+" : "") + fmt(r.amount) + " " + r.asset;
+    v.textContent = (Number(r.amount) > 0 ? "+" : "") + show$(r.asset, r.amount);
     row.append(l, v);
     box.appendChild(row);
   }
@@ -394,7 +402,7 @@ async function claim(id, btn) {
   say("");
   const { data, error } = await db.functions.invoke("claim", { body: { asset: id } });
   if (error || !data) say("Claim failed: " + await errText(error), true);
-  else if (data.result === "ok") say("Claimed " + c.reward + " " + id + ".");
+  else if (data.result === "ok") say("Claimed " + (id === "SAT" ? c.reward + " sats" : c.reward + " " + id) + ".");
   else say("Too soon. Wait for the timer to finish.", true);
   await load();
 }
@@ -411,15 +419,22 @@ async function withdraw() {
   await load();
 }
 
-function minNote() { const a = $("wc").value; $("wmin").textContent = "Minimum: " + MIN[a] + " " + a; }
+function minNote() {
+  const a = $("wc").value;
+  $("wmin").textContent = "Minimum: " + show$(a, MIN[a]) + (a === "SAT" ? " (paid out as Bitcoin)" : "");
+}
 for (const c of COINS) {
   const o = document.createElement("option");
-  o.value = c.id; o.textContent = c.name + " (" + c.id + ")";
+  o.value = c.id;
+  o.textContent = c.id === "SAT" ? "Satoshi (paid as Bitcoin)" : c.name + " (" + c.id + ")";
   $("wc").appendChild(o);
 }
 minNote();
 $("wc").onchange = minNote;
-$("wmax").onclick = () => { $("wm").value = fmt(stats({ id: $("wc").value }).bal); };
+$("wmax").onclick = () => {
+  const a = $("wc").value, b = stats({ id: a }).bal;
+  $("wm").value = a === "SAT" ? String(Math.floor(b)) : fmt(b);
+};
 $("wb").onclick = withdraw;
 
 $("coins").addEventListener("click", (e) => {
