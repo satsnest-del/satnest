@@ -9,9 +9,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0816;--panel:#161228;--line:#2a2347;--text:#efeaff;--muted:#9a90b8;--pur:#6b3fb8;--gold:#f5b83d;--ink:#2a1c00;--ok:#5ed39a;--bad:#f07a6b;--btc:#f7931a}
+:root.xmas{--bg:#07130e;--panel:#10241a;--line:#1f4d34;--text:#f6f2e7;--muted:#9fbfaa;--pur:#b3202f;--gold:#f5c542;--ok:#7be0a3;--bad:#ff8a7a}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:radial-gradient(900px 420px at 50% -80px,#2c1862,transparent 70%),var(--bg);color:var(--text);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 420px at 50% -80px,#2c1862,transparent 70%) no-repeat,var(--bg);color:var(--text);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+html.xmas body{background:radial-gradient(900px 420px at 50% -80px,#1f5a3a,transparent 70%) no-repeat,var(--bg)}
 .bar{position:sticky;top:0;z-index:5;background:var(--pur);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
 .bar h1{margin:0;font-size:22px;font-weight:800}
 .right{display:flex;align-items:center;gap:4px}
@@ -73,9 +76,24 @@ nav button.on{color:#fff;background:#2a1d4d}
 .ad{margin-bottom:14px;text-align:center}
 .ad small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
 .ad iframe{width:100%;height:90px;border:0;border-radius:12px;background:var(--panel)}
+.pcard{display:flex;flex-direction:column;gap:6px}
+.ptag{align-self:flex-start;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--gold);font-size:12px;font-weight:600}
+.plink{display:block;text-align:center;text-decoration:none;background:var(--gold);color:var(--ink);font-weight:600;border-radius:10px;padding:12px 16px;margin-top:6px}
+html.xmas .hero{background:linear-gradient(160deg,#1f6b43,#10241a 70%);border-color:#2f8a58;box-shadow:0 10px 40px rgba(179,32,47,.25)}
+html.xmas .sub{border-top-color:#2f8a58}
+html.xmas nav{background:#0a1a12}
+html.xmas nav button.on{background:#143a27}
+.xban{margin:0 0 14px;padding:10px 14px;border-radius:12px;text-align:center;font-weight:600;font-size:15px;background:linear-gradient(90deg,#b3202f,#1f6b43)}
+.lights{position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;background:radial-gradient(circle at 10px 4px,#ff4d4d 0 3px,transparent 4px) 0 0/40px 8px,radial-gradient(circle at 20px 4px,#ffd24d 0 3px,transparent 4px) 0 0/40px 8px,radial-gradient(circle at 30px 4px,#4dff88 0 3px,transparent 4px) 0 0/40px 8px,radial-gradient(circle at 0 4px,#4dc3ff 0 3px,transparent 4px) 0 0/40px 8px;animation:tw 2.4s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.5}to{opacity:1}}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#snow i{position:absolute;top:-24px;color:#fff;opacity:.8;font-style:normal;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx,20px),110vh)}}
+@media (prefers-reduced-motion:reduce){#snow,.lights{display:none}}
 </style>
 </head>
 <body>
+<div id="snow" hidden></div>
 <div class="bar">
   <h1 id="ttl">SatsNest</h1>
   <div class="right">
@@ -87,6 +105,7 @@ nav button.on{color:#fff;background:#2a1d4d}
     <button data-go="help">Help</button>
     <button id="out">Log out</button>
   </div>
+  <div id="lights" class="lights" hidden></div>
 </div>
 <main>
   <p id="msg" role="status"></p>
@@ -110,13 +129,14 @@ nav button.on{color:#fff;background:#2a1d4d}
   </section>
 
   <section id="welcome" class="card welcome" hidden>
-    <h2>Welcome to SatsNest</h2>
+    <h2 id="wtt">Welcome to SatsNest</h2>
     <p class="muted">Signed in as <span id="wmail"></span></p>
     <button id="go" class="main-btn">Continue</button>
   </section>
 
   <section id="app" hidden>
     <div id="t-earn">
+      <p id="xban" class="xban" hidden>🎄 Merry Christmas! Claim your coins and enjoy the holidays 🎁</p>
       <div id="hero" class="hero"></div>
       <div id="ad0" class="ad" hidden></div>
       <div id="coins"></div>
@@ -155,6 +175,7 @@ nav button.on{color:#fff;background:#2a1d4d}
     </div>
 
     <div id="t-more" hidden>
+      <div id="partners"></div>
       <div class="card soon"><h2>Watch Ad<span class="tagc">Coming soon</span></h2><p class="muted" style="margin:0">Watch a short ad for a bonus.</p></div>
       <div class="card soon"><h2>Invite Friends<span class="tagc">Coming soon</span></h2><p class="muted" style="margin:0">Share your code and both get a bonus.</p></div>
       <div class="card"><p class="muted" style="margin:0">Signed in as <span id="who"></span></p></div>
@@ -190,9 +211,20 @@ const SUPABASE_URL = "https://vcjvvpjqjvljjhltgbfs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HDceKS0qBKJv1QkGJBWRsA_JAqTTLQ4";
 const TURNSTILE_SITE_KEY = "0x4AAAAAAGGmWBDCRsFYBpRa";
 
+// Theme: "christmas" or "default". Christmas also switches itself off after 6 January 2027.
+const THEME = "christmas";
+const XM = THEME === "christmas" && Date.now() < new Date("2027-01-06").getTime();
+const dec = (s) => (XM ? "🎄 " + s : s);
+
 // Ads: paste the embed link your ad network gives you between the quotes.
 // First link = slot above the coins, second link = slot below. Leave "" to hide a slot.
 const AD_URLS = ["", ""];
+
+// Partners (More tab). type is "Sponsored" (a partner paid you) or "Affiliate" (you earn a commission).
+// The url must start with https://. Leave the list empty to hide the section. Example:
+// { type: "Affiliate", title: "Partner name", text: "One short line about it.", url: "https://example.com/?ref=you", cta: "Open" },
+const PARTNERS = [
+];
 
 // Display only. The server enforces the real amounts, cooldowns and minimums.
 const COINS = [
@@ -203,6 +235,26 @@ const COINS = [
 const MIN = { LTC: 0.001, BTC: 0.00005, SAT: 5000 };
 
 const $ = (id) => document.getElementById(id);
+
+if (XM) {
+  document.documentElement.classList.add("xmas");
+  $("snow").hidden = false;
+  $("lights").hidden = false;
+  $("xban").hidden = false;
+  $("ttl").textContent = dec("SatsNest");
+  $("wtt").textContent = "🎁 Merry Christmas! Welcome to SatsNest";
+  for (let i = 0; i < 22; i++) {
+    const f = document.createElement("i");
+    f.textContent = "❄";
+    f.style.left = Math.random() * 100 + "%";
+    f.style.fontSize = 10 + Math.random() * 14 + "px";
+    f.style.animationDuration = 8 + Math.random() * 10 + "s";
+    f.style.animationDelay = -Math.random() * 12 + "s";
+    f.style.setProperty("--dx", Math.random() * 60 - 30 + "px");
+    $("snow").appendChild(f);
+  }
+}
+
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storage: window.sessionStorage }
 });
@@ -263,6 +315,40 @@ function mountAds() {
     box.hidden = false;
   });
 }
+
+function drawPartners() {
+  const box = $("partners");
+  box.textContent = "";
+  const list = PARTNERS.filter((p) => /^https:\/\//.test(p.url || ""));
+  if (!list.length) return;
+  const h = document.createElement("p");
+  h.className = "muted";
+  h.textContent = "Partners. We may earn a commission or be paid for these links.";
+  box.appendChild(h);
+  for (const p of list) {
+    const card = document.createElement("div");
+    card.className = "card pcard";
+    const tag = document.createElement("span");
+    tag.className = "ptag";
+    tag.textContent = p.type === "Affiliate" ? "Affiliate link" : "Sponsored";
+    const t = document.createElement("h2");
+    t.style.margin = "0";
+    t.textContent = p.title || "";
+    const d = document.createElement("p");
+    d.className = "muted";
+    d.style.margin = "0";
+    d.textContent = p.text || "";
+    const a = document.createElement("a");
+    a.className = "plink";
+    a.href = p.url;
+    a.target = "_blank";
+    a.rel = "sponsored noopener noreferrer";
+    a.textContent = p.cta || "Open";
+    card.append(tag, t, d, a);
+    box.appendChild(card);
+  }
+}
+drawPartners();
 
 function say(t, bad) { const m = $("msg"); m.textContent = t; m.className = bad ? "bad" : "ok"; }
 const fmt = (n) => Number(n).toFixed(8);
@@ -449,7 +535,7 @@ function tab(n) {
     const nb = $("n-" + k);
     if (nb) nb.classList.toggle("on", k === n);
   }
-  $("ttl").textContent = TITLES[n];
+  $("ttl").textContent = dec(TITLES[n]);
 }
 document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => tab(b.dataset.t); });
 
@@ -520,7 +606,7 @@ function show(session) {
     clearInterval(timer);
     rows = []; wd = [];
     for (const id of ["welcome", "app", "nav", "pill", "mbtn", "menu"]) $(id).hidden = true;
-    $("ttl").textContent = "SatsNest";
+    $("ttl").textContent = dec("SatsNest");
     resetCaptcha();
     mountCaptcha();
     return;
